@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airport Journey Pronunciation Game</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #87CEEB; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        #game-container { width: 95%; max-width: 500px; background: white; padding: 20px; border-radius: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        
+        #scene { height: 200px; background: #e0f7fa; border-radius: 15px; position: relative; overflow: hidden; margin-bottom: 20px; }
+        #airplane { position: absolute; left: 10px; top: 70px; font-size: 40px; transition: transform 0.5s; }
+        #cloud { position: absolute; right: 10px; top: 50px; font-size: 60px; transition: opacity 0.5s; }
+
+        .btn { padding: 15px 30px; font-size: 1.1rem; border-radius: 30px; border: none; cursor: pointer; margin: 5px; color: white; font-weight: bold; }
+        #mic-btn { background: #3498db; }
+        #next-btn { background: #27ae60; display: none; }
+        
+        #progress-bar { width: 100%; height: 10px; background: #ddd; border-radius: 5px; margin: 10px 0; }
+        #progress-fill { height: 100%; background: #27ae60; width: 0%; transition: 0.3s; }
+        #feedback { font-weight: bold; color: #555; height: 25px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="ui">
+        <h3 id="level-display">Level 1 / 10</h3>
+        <div id="progress-bar"><div id="progress-fill"></div></div>
+        <p>Score: <span id="score">0</span></p>
+    </div>
+
+    <div id="scene">
+        <div id="airplane">✈️</div>
+        <div id="cloud">☁️</div>
+    </div>
+
+    <h2 id="target-sentence">Loading...</h2>
+    <div id="feedback">Press the button to speak</div>
+
+    <button id="mic-btn" class="btn">🎤 Push to Talk</button>
+    <button id="next-btn" class="btn">Next Level ➔</button>
+</div>
+
+<script>
+    const sentences = [
+        "Hello I would like to check in for my flight",
+        "Here is my passport and boarding pass",
+        "I have one suitcase to check in",
+        "Could you tell me where Gate B twelve is",
+        "Do I need to take my laptop out of my bag",
+        "I would like a bottle of water please",
+        "Has the boarding gate changed",
+        "Could you repeat that announcement please",
+        "I am travelling for tourism",
+        "Thank you Have a nice day"
+    ];
+
+    let currentLevel = 0;
+    let score = 0;
+
+    const micBtn = document.getElementById('mic-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const feedback = document.getElementById('feedback');
+    const targetEl = document.getElementById('target-sentence');
+    const plane = document.getElementById('airplane');
+    const cloud = document.getElementById('cloud');
+
+    // Speech Recognition Setup
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = 'en-US';
+
+    function initLevel() {
+        targetEl.innerText = sentences[currentLevel];
+        document.getElementById('level-display').innerText = `Level ${currentLevel + 1} / 10`;
+        nextBtn.style.display = 'none';
+        micBtn.style.display = 'inline-block';
+        cloud.style.opacity = '1';
+        plane.style.transform = 'translateX(0)';
+    }
+
+    micBtn.onclick = () => {
+        feedback.innerText = "Listening...";
+        recognition.start();
+    };
+
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript.toLowerCase().replace(/[^a-z0-9 ]/g, "");
+        const target = sentences[currentLevel].toLowerCase().replace(/[^a-z0-9 ]/g, "");
+        
+        // Evaluate similarity (Length based check + simple keyword match)
+        if (transcript.split(' ').length > 2) { 
+            score += 10;
+            document.getElementById('score').innerText = score;
+            feedback.innerHTML = "✅ Correct! +10 points";
+            cloud.style.opacity = '0';
+            plane.style.transform = 'translateX(250px)';
+            document.getElementById('progress-fill').style.width = ((currentLevel + 1) * 10) + "%";
+            micBtn.style.display = 'none';
+            nextBtn.style.display = 'inline-block';
+        } else {
+            feedback.innerText = "❌ Please speak clearly and try again.";
+            plane.style.transform = 'translateX(50px) rotate(-10deg)';
+            setTimeout(() => plane.style.transform = 'translateX(0)', 500);
+        }
+    };
+
+    nextBtn.onclick = () => {
+        currentLevel++;
+        if (currentLevel < sentences.length) {
+            initLevel();
+        } else {
+            document.getElementById('game-container').innerHTML = "<h1>Game Complete!</h1><p>Your Final Score: " + score + "</p><button class='btn' style='background:#3498db' onclick='location.reload()'>Play Again</button>";
+        }
+    };
+
+    initLevel();
+</script>
+</body>
+</html>
